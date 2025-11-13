@@ -1,0 +1,295 @@
+services:
+
+  bug-stack:
+    build: ../../bug-stack
+    image: bug-stack
+    container_name: bug-stack
+    restart: unless-stopped
+    ports:
+      - "7744:7744"
+    volumes:
+      - ./bug-stack/application.yml:/application.yml
+    networks:
+      - my-network
+
+  nginx:
+    image: nginx
+    # 默认命名规则 "docker-compose.yml 所在文件夹名_服务名称_n"，如：dev_ops_nginx-1
+    container_name: nginx
+    restart: unless-stopped
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    ports:
+      - "8080:80"
+    environment:
+      - NGINX_HOST=foobar.com
+      - NGINX_PORT=80
+    networks:
+      - my-network
+
+  redis:
+    image: redis:8.2.1
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - my-network
+
+  nacos:
+    image: nacos/nacos-server:v2.5.1
+    container_name: nacos
+    restart: unless-stopped
+#    volumes:
+#      - nacos-data:/nacos
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      MODE: standalone
+    networks:
+      - my-network
+
+  seata-server:
+    image: seataio/seata-server:1.8.0.2
+    container_name: seata-server
+    restart: unless-stopped
+    volumes:
+      - ./seata/application.yml:/seata-server/resources/application.yml
+    ports:
+      - "7091:7091"
+      - "8091:8091"
+    networks:
+      - my-network
+
+  zookeeper:
+    image: zookeeper:3.9.0
+    container_name: zookeeper
+    restart: unless-stopped
+    ports:
+      - "2181:2181"
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_SERVERS: server.1=zookeeper:2888:3888;2181
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ALLOW_ANONYMOUS_LOGIN: yes
+      TZ: Asia/Shanghai
+    networks:
+      - my-network
+
+  kafka:
+    image: bitnami/kafka:3.7.0
+    container_name: kafka
+    volumes:
+      - /etc/localtime:/etc/localtime
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CFG_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      ALLOW_PLAINTEXT_LISTENER: yes
+      KAFKA_MESSAGE_MAX_BYTES: "2000000"
+      KAFKA_ENABLE_KRAFT: no
+      JMX_PORT: 9999
+      TZ: Asia/Shanghai
+    depends_on:
+      - zookeeper
+    networks:
+      - my-network
+
+  kafka-eagle:
+    image: echo21bash/kafka-eagle:3.0.2
+    container_name: kafka-eagle
+    environment:
+      KAFKA_EAGLE_ZK_LIST: zookeeper:2181
+    volumes:
+      - ./kafka-eagle/system-config.properties:/opt/kafka-eagle/conf/system-config.properties
+    ports:
+      - "8048:8048"
+    depends_on:
+      - kafka
+    networks:
+      - my-network
+
+  elasticsearch:
+    image: elasticsearch:8.19.4
+    container_name: elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+    volumes:
+      - ./elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+    ports:
+      - "9200:9200" # 客户端应用程序与 Elasticsearch 交互的端口
+      - "9300:9300" # Elasticsearch 集群内部使用的端口
+    networks:
+      - my-network
+
+
+  xxl-job-admin:
+    image: xuxueli/xxl-job-admin:3.2.0
+    container_name: xxl-job-admin
+    volumes:
+      - ./xxl-job-admin/application.properties:/application.properties
+    ports:
+      - "8086:8080"
+    networks:
+      - my-network
+
+
+
+
+
+
+
+
+
+  prometheus:
+    image: prom/prometheus:v3.6.0
+    container_name: prometheus
+    # 容器重启策略：
+    # 非人为主动停止 时（例如进程崩溃、系统重启等），Docker 会自动重启该容器；
+    # 如果容器是被 手动停止（如执行 docker stop 或 docker-compose stop），则不会自动重启
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - my-network
+
+  postgis:
+    image: postgis/postgis
+    container_name: postgis
+    restart: unless-stopped
+    volumes:
+      - postgis-data:/var/lib/postgresql/data
+      - ./postgis/postgresql.conf:/var/lib/postgresql/data/postgresql.conf
+      - ./postgis/pg_hba.conf:/var/lib/postgresql/data/pg_hba.conf
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=root123
+    networks:
+      - my-network
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter
+    container_name: postgres-exporter
+    restart: unless-stopped
+    ports:
+      - "9187:9187"
+    environment:
+      - DATA_SOURCE_URI=postgis:5432/postgres?sslmode=disable
+      - DATA_SOURCE_USER=postgres
+      - DATA_SOURCE_PASS=root123
+    command:
+      - "--collector.database_wraparound"
+#      - "--long_running_transactions"
+      - "--collector.postmaster"
+      - "--collector.process_idle"
+      - "--collector.stat_activity_autovacuum"
+      - "--collector.stat_statements"
+      - "--collector.stat_wal_receiver"
+      - "--collector.statio_user_indexes"
+      - "--collector.xlog_location"
+#      - --collector.locks
+#      - --collector.database
+    depends_on:
+      - postgis
+    networks:
+      - my-network
+
+  sql-exporter:
+    image: burningalchemist/sql_exporter:latest
+    container_name: sql-exporter
+#    restart: unless-stopped
+    ports:
+      - "9399:9399"
+    volumes:
+      - ./sql-exporter:/opt/sql-exporter
+    command:
+      - -config.file=/opt/sql-exporter/sql_exporter.yml
+      - -web.metrics-path=/metrics
+    depends_on:
+      - postgis
+    networks:
+      - my-network
+
+  # 告警模块
+#  alertmananger:
+#    image:
+
+
+  skywalking-oap-server:
+    image: apache/skywalking-oap-server:10.2.0
+    container_name: skywalking-oap-server
+#    restart: unless-stopped
+    environment:
+      # 10.2 版本不支持 H2
+      SW_STORAGE: elasticsearch
+      SW_STORAGE_ES_CLUSTER_NODES: elasticsearch:9200
+      SW_HEALTH_CHECKER: default
+    ports:
+      - "11800:11800" # gRPC端口（HTTP2），Agent通过此端口上报数据
+      - "12800:12800" # HTTP端口，UI通过此端口查询
+    depends_on:
+      - elasticsearch
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://elasticsearch:9200" ]
+    networks:
+      - my-network
+
+
+  skywalking-ui:
+    image: apache/skywalking-ui:10.2.0
+    container_name: skywalking-ui
+#    restart: unless-stopped
+    environment:
+      # 这里的 http:// 不可省略，否则启动报错：NullPointerException: authority
+      SW_OAP_ADDRESS: http://skywalking-oap-server:12800
+    ports:
+      - "8083:8080"
+    depends_on:
+      - skywalking-oap-server
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://skywalking-oap-server:12800/healthcheck"]
+    networks:
+      - my-network
+
+  loki:
+    image: grafana/loki:2.8.11
+    container_name: loki
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    networks:
+      - my-network
+
+
+  grafana:
+    image: grafana/grafana:12.3.0-17900959199
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - my-network
+
+
+networks:
+  my-network:
+    driver: bridge
+
+volumes:
+  prometheus-data: {}
+  grafana-storage: {}
+  postgis-data: {}

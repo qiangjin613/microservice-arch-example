@@ -1,0 +1,45 @@
+global:
+  # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+  scrape_interval: 15s
+  # Evaluate rules every 15 seconds. The default is every 1 minute.
+  evaluation_interval: 15s
+  # scrape_timeout is set to the global default (10s).
+
+scrape_configs:
+  # 监控 Prometheus 自己，可以用来测试环境是否正常
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'short-link'
+    metrics_path: '/actuator/prometheus'
+    # 抓取间隔
+    scrape_interval: 5s
+    # Spring Security basic auth
+    basic_auth:
+      username: 'actuator'
+      password: 'actuator'
+    static_configs:
+      # 实例地址，默认 http 协议
+      # 使用 host.docker.internal 访问宿主机端口
+      - targets: ['host.docker.internal:888']
+
+  - job_name: 'bug-stack'
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 5s
+    basic_auth:
+      username: 'actuator'
+      password: 'actuator'
+    static_configs:
+      - targets: ['host.docker.internal:7744']
+
+  - job_name: 'postgres'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['host.docker.internal:9187']
+
+# -------- Tip --------
+# 当 Prometheus 有配置文件变更时，可以采用 Prometheus 提供的热更新方法实现在不停服务的情况下实现配置文件的重新加载。
+# 方法：使用 curl -X POST http://ip:9090/-/reload
+# Note: 默认情况下 Prometheus 热加载是关闭的，这时访问则会提示：Lifecycle API is not enabled.
+# 可修改配置  ，开启热加载。

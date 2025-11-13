@@ -1,0 +1,9 @@
+server:
+  port: 6389
+#  port: 6399
+
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379

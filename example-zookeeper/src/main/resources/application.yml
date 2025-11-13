@@ -1,0 +1,8 @@
+server:
+#  port: 6389
+  port: 2191
+
+zookeeper:
+  enabled: true
+  url: localhost:2181
+  maxRetries: 4

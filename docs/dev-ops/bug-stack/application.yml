@@ -1,0 +1,75 @@
+server:
+  port: 7744
+#  servlet:
+#    context-path: /api
+  # 优雅关机，默认是 IMMEDIATE，立即关闭
+  shutdown: graceful
+
+
+
+spring:
+  application:
+    name: bug-stack
+  messages:
+    # 国际化文件路径：config/i18 下的 nmessages 前缀文件，messages 前缀文件，或 i18 下的 nmessages 前缀文件
+    basename: "i18n.messages"
+    fallback-to-system-locale: true
+    encoding: UTF-8
+  datasource:
+    username: root
+    password: root
+    url: jdbc:mysql://host.docker.internal:3306/microservice_bug_stack?autoReconnect=true&useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC
+    type: com.zaxxer.hikari.HikariDataSource
+    # 连接池
+    hikari:
+      pool-name: ConsumerHikari
+      connection-timeout: 5000
+      idle-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 5
+      max-lifetime: 60000
+      auto-commit: true
+  jpa:
+    # 打印日志
+    show-sql: true
+    open-in-view: false
+    hibernate:
+      # 在生产环境全部为 none，防止 DDL 结构被自动执行，破坏生产数据
+      ddl-auto: none
+    properties:
+      hibernate:
+        # 在日志中打印经过格式化的SQL语句
+        format_sql: true
+  sql:
+    # 该功能并不建议在生产环境中使用，如果要最求生产环境自动话脚本执行，可以使用 Liquibase
+    init:
+      schema-locations: "classpath:db/schema.sql"
+      data-locations: "classpath:db/data*.sql"
+      encoding: UTF-8
+      mode: EMBEDDED
+  lifecycle:
+    # [优雅停机] 设置等待宽限期，默认 30s
+    timeout-per-shutdown-phase: 30s
+
+logging:
+  level:
+    root: info
+#    org.hibernate.SQL: debug
+#    org.hibernate.engine.QueryParameters: debug
+#    org.hibernate.engine.query.HQLQueryPlan: debug
+    # 打印绑定参数
+    org.hibernate.type.descriptor.sql.BasicBinder: trace
+management:
+  server:
+    port: ${server.port}
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: '*'
+#        include: [health, prometheus]
+  endpoint:
+    health:
+      # 始终显式健康指示器的完整细节，这里也可以添加权限控制
+      # 会显式 redis 等端点
+      show-details: always

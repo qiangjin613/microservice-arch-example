@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 日志级别从低到高分为 TRACE < DEBUG < INFO < WARN < ERROR < FATAL，如果设置为WARN，则低于WARN的信息都不会输出 -->
+<configuration scan="true" scanPeriod="10 seconds">
+
+    <springProperty name="serverIP" scope="context" source="spring.cloud.client.ip-address" defaultValue="0.0.0.0"/>
+    <springProperty name="serverPort" scope="context" source="server.port" defaultValue="0000" />
+    <springProperty name="applicationName" scope="context" source="spring.application.name" />
+    <springProperty name="lokiUrl" scope="context" source="loki.url" />
+    <springProperty name="lokiEnable" scope="context" source="loki.enabled" />
+
+    <!-- 输出到 Loki -->
+    <if condition='Boolean.valueOf(property("lokiEnable"))'>
+        <then>
+            <appender name="ASYNC_LOKI" class="com.github.loki4j.logback.Loki4jAppender">
+                <http>
+                    <url>http://localhost:3100/loki/api/v1/push</url>
+                </http>
+                <format>
+                    <label>
+                        <pattern>app=${applicationName},host=${HOSTNAME},instance=${serverIP}:${serverPort}, level=%level</pattern>
+                    </label>
+                    <message>
+                        <pattern>l=%level h=${HOSTNAME} i=${serverIP}:${serverPort} c=%logger{20} t=%thread | %msg %ex</pattern>
+                    </message>
+                    <sortByTime>true</sortByTime>
+                </format>
+            </appender>
+            <root level="info">
+                <appender-ref ref="ASYNC_LOKI" />
+            </root>
+        </then>
+    </if>
+
+
+    <!-- 输出到控制台 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <!-- 此日志appender是为开发使用，只配置最底级别，控制台输出的日志级别是大于或等于此级别的日志信息 -->
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>DEBUG</level>
+        </filter>
+        <encoder>
+            <pattern>%d{yy-MM-dd.HH:mm:ss.SSS} %-5p [${applicationName},%X{traceId:-},%X{spanId:-}] [%-16t] %-22c{0}%X{ServiceId} - %m%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <root level="info">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

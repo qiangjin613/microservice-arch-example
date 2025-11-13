@@ -1,0 +1,60 @@
+collector_name: custom_queries
+
+metrics:
+#
+#  - metric_name: pg_slow_queries_queryid
+#    type: counter
+#    help: '自定义指标'
+#    key_labels:
+#      - queryid
+#    values:
+#      - keysss232
+#    query_ref: _pg_slow_queries
+
+
+  - metric_name: pg_slow_queries_mean_exec_time222
+    type: gauge
+    help: '自定义指标'
+    key_labels:
+      - total_exec_time
+    values:
+      - mean_exec_time
+    query_ref: _pg_slow_queries
+
+  - metric_name: pg_slow_queries_hit_percent22
+    type: gauge
+    help: '自定义指标'
+    key_labels:
+      - total_exec_time
+    values:
+      - hit_percent
+    query_ref: _pg_slow_queries
+
+
+  - metric_name: pg_slow_queries_total_exec_time
+    type: gauge
+    help: '自定义指标'
+    key_labels:
+      - total_exec_time
+    values:
+      - calls
+    query_ref: _pg_slow_queries
+
+
+
+queries:
+  - query_name: _pg_slow_queries
+    query: |
+      SELECT
+          queryid,
+          query AS keysss232,
+          total_exec_time,
+          calls,
+          mean_exec_time,
+          100.0 * shared_blks_hit / NULLIF ( shared_blks_hit + shared_blks_read, 0 ) AS hit_percent
+      FROM
+          pg_stat_statements
+      WHERE
+          mean_exec_time > 0.1 -- "慢"阈值，单位是秒
+      ORDER BY
+          mean_exec_time DESC

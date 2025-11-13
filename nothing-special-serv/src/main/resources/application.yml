@@ -1,0 +1,50 @@
+server:
+  port: 8886
+#  servlet:
+#    context-path: /api
+  tomcat:
+    # 最大连接数，默认 200
+    max-connections: 10000
+    threads:
+      # 最大工作线程数，默认 200
+      max: 800
+      # 最小空闲线程数
+      min-spare: 100
+    # 等待队列长度
+    accept-count: 100
+    connection-timeout: 20000
+  # 优雅关机，默认是 IMMEDIATE，立即关闭
+  shutdown: graceful
+
+
+
+spring:
+  datasource:
+    username: root
+    password: root
+    url: jdbc:mysql://127.0.0.1:3306/microservice_nothing_special?autoReconnect=true&useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC
+    type: com.zaxxer.hikari.HikariDataSource
+    # 连接池
+    hikari:
+      pool-name: ConsumerHikari
+      connection-timeout: 5000
+      idle-timeout: 30000
+      # 最大连接数，默认 10
+      maximum-pool-size: 50
+      minimum-idle: 10
+      max-lifetime: 60000
+      auto-commit: true
+      leak-detection-threshold: 60000
+  jpa:
+    # 打印日志
+    show-sql: true
+    open-in-view: false
+    hibernate:
+      # 在生产环境全部为 none，防止 DDL 结构被自动执行，破坏生产数据
+      ddl-auto: none
+    properties:
+      hibernate:
+        # 在日志中打印经过格式化的SQL语句
+        format_sql: true
+  mvc:
+    dispatch-trace-request: true
