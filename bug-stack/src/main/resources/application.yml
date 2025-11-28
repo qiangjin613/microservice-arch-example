@@ -10,6 +10,12 @@ server:
 spring:
   application:
     name: bug-stack
+  lifecycle:
+    # [优雅停机] 设置等待宽限期，默认 30s
+    timeout-per-shutdown-phase: 30s
+  main:
+    # 允许循环引用，默认 false
+    allow-circular-references: true
   messages:
     # 国际化文件路径：config/i18 下的 nmessages 前缀文件，messages 前缀文件，或 i18 下的 nmessages 前缀文件
     basename: "i18n.messages"
@@ -47,9 +53,6 @@ spring:
       data-locations: "classpath:db/data*.sql"
       encoding: UTF-8
       mode: EMBEDDED
-  lifecycle:
-    # [优雅停机] 设置等待宽限期，默认 30s
-    timeout-per-shutdown-phase: 30s
 
 logging:
   level:
